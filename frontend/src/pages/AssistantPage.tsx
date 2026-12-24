@@ -1,7 +1,8 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { McpClient } from '../api/mcpClient';
 import { normalizeCart } from '../agent/normalize';
-import { AgentMessage, AgentMessageData, AgentState, initialAgentState, processAgentInput } from '../agent/orderingAgent';
+import { AgentMessage, AgentMessageData, AgentState, initialAgentState } from '../agent/orderingAgent';
+import { createAgentProvider } from '../agent/provider';
 import { Badge, Spinner } from '../components/ui';
 import { useAuth } from '../state/AuthContext';
 import { CartResponse, MenuDish, OrderResponse } from '../types';
@@ -154,6 +155,7 @@ export function AssistantPage({ onOpenRestaurant, onGoToCart, onGoToOrders }: As
   const [agentState, setAgentState] = useState<AgentState>(initialAgentState);
   const agentStateRef = useRef(agentState);
   const mcp = useMemo(() => (token ? new McpClient(token) : null), [token]);
+  const agentProvider = useMemo(() => createAgentProvider(), []);
 
   useEffect(() => {
     agentStateRef.current = agentState;
@@ -178,7 +180,12 @@ export function AssistantPage({ onOpenRestaurant, onGoToCart, onGoToOrders }: As
     };
     setMessages((current) => [...current, userMessage]);
     try {
-      const result = await processAgentInput(agentStateRef.current, trimmed, mcp, user);
+      const result = await agentProvider.handleTurn({
+        state: agentStateRef.current,
+        input: trimmed,
+        mcp,
+        profile: user,
+      });
       appendAgentResult(result);
     } catch (error) {
       appendAgentResult({
