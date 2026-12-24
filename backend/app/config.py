@@ -65,6 +65,15 @@ class Settings(BaseSettings):
     mcp_http_path: str = "/mcp"
     data_dir: Path = _DEFAULT_DATA_DIR
 
+    # Server-side agent proxy (OpenAI). The API key never leaves the backend.
+    openai_api_key: str | None = None
+    openai_model: str = "gpt-4o-mini"
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_timeout_seconds: float = 60.0
+    agent_mcp_url: str = "http://127.0.0.1:8001/mcp"
+    agent_max_tool_rounds: int = Field(default=8, ge=1, le=20)
+    agent_history_limit: int = Field(default=30, ge=4, le=100)
+
     @field_validator("mcp_http_path")
     @classmethod
     def _validate_mcp_path(cls, value: str) -> str:

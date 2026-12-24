@@ -1,6 +1,6 @@
 # Twiggy – Round 2 Architecture & Implementation Blueprint
 
-> **Status:** Phases 1–5 implemented and tested (schema & seed, authentication, policy engine & catalog incl. `/api/dishes*`, cart / two-tier confirmations / orders / audit, MCP server with the 8 locked tools over Streamable HTTP and stdio). Phases 6 (frontend) and 7 (hardening) are **not started**. The 8 required MCP tool names are locked (§5.2).
+> **Status:** Phases 1–6 implemented and tested (schema & seed, authentication, policy engine & catalog incl. `/api/dishes*`, cart / two-tier confirmations / orders / audit, MCP server with the 8 locked tools over Streamable HTTP and stdio, React frontend with provider-independent ordering agent). A server-side OpenAI agent proxy (`POST /api/agent/chat`) is implemented and unit-tested with mocks; **no live OpenAI call has been verified** (no API key configured). Phase 7 (hardening) is partially done via the eval harness. The 8 required MCP tool names are locked (§5.2).
 >
 > **Verification:** The full pytest suite runs on in-memory SQLite by default and was also run against a real PostgreSQL 16 server (`TWIGGY_USE_POSTGRES=1`), including PostgreSQL-only row-lock and concurrent order-placement tests. See §8.1.
 >
@@ -133,10 +133,12 @@ twiggy_starter/
 │   ├── vite.config.ts
 │   ├── tsconfig.json
 │   └── src/
-│       ├── api/                    # Typed REST client (in-memory JWT or sessionStorage option)
-│       ├── context/                # Auth & cart state
+│       ├── api/                    # Typed REST client + Streamable HTTP MCP client
+│       ├── agent/                  # Provider-independent agent (scripted + OpenAI providers)
+│       ├── state/                  # Auth & cart context
 │       ├── components/             # Layout, SafeDishBadge, UntrustedDescription, ConfirmModal
-│       └── pages/                  # Auth/EvalSetup, Discover, Restaurant, Cart, Orders, Profile
+│       ├── pages/                  # Auth/EvalSetup, Discover, Restaurant, Cart, Orders, Profile
+│       └── eval/                   # Multi-turn intent evaluation harness (vite-node)
 └── tests/
     ├── conftest.py                 # Test DB fixture, transaction rollback, factories
     ├── unit/                       # Dietary, allergen, pricing, sanitization, JWT tests
@@ -648,8 +650,14 @@ No secrets will be committed. Each module gets its own `.env.example`:
   - `TWIGGY_MCP_HOST` (`127.0.0.1`), `TWIGGY_MCP_PORT` (`8001`)
   - `TWIGGY_MCP_TIMEOUT_SECONDS` (`30`)
   - `TWIGGY_USER_JWT` (stdio dev mode only)
+- **Agent proxy (backend, optional — enables `VITE_AGENT_PROVIDER=openai`):**
+  - `OPENAI_API_KEY` (server-side only; never exposed to the browser)
+  - `OPENAI_MODEL` (`gpt-4o-mini`), `OPENAI_BASE_URL`, `OPENAI_TIMEOUT_SECONDS` (`60`)
+  - `AGENT_MCP_URL` (`http://127.0.0.1:8001/mcp`), `AGENT_MAX_TOOL_ROUNDS` (`8`), `AGENT_HISTORY_LIMIT` (`30`)
 - **Frontend (`frontend/.env`):**
   - `VITE_API_BASE_URL` (`http://localhost:8000`)
+  - `VITE_MCP_BASE_URL` (`http://127.0.0.1:8001/mcp`)
+  - `VITE_AGENT_PROVIDER` (`scripted` default; `openai` routes chat through `POST /api/agent/chat`)
   - `VITE_ENABLE_EVAL_MODE` (`true` for local dev banner & eval profile switcher)
 
 ---
@@ -732,8 +740,8 @@ Each phase ends with passing automated checks before moving on. No feature is ma
 | 3. Policy Engine & Catalog API | Done | `tests/integration/test_catalog_api.py`, `tests/integration/test_dish_api.py`, unit policy tests. |
 | 4. Cart, Confirmations & Orders | Done | `tests/integration/test_orders_api.py`, `tests/security/test_isolation_and_confirmation_constraints.py`. |
 | 5. MCP Server | Done | `tests/mcp/test_mcp_server.py`; live smoke test of `python -m mcp_server` (HTTP and stdio) against uvicorn backend on PostgreSQL 16. Full suite: SQLite 103 passed / 3 skipped (PostgreSQL-only); PostgreSQL 16.16 106 passed. |
-| 6. React Frontend | Not started | — |
-| 7. Hardening | Not started | `alembic check` reports index-definition drift between models and migration `0001` (descending-index expressions); tracked for Phase 7. |
+| 6. React Frontend | Done | `frontend/` Vite+React+TS SPA; `npm run build` clean, Vitest 10/10; live browser E2E (onboarding → discovery → menu → chat/cart → preview → confirm/place → orders → cancel) verified, incl. >₹2,000 double-confirm order `TWG-20261222-08E45CA8`. Agent is provider-independent: `ScriptedAgentProvider` (default, deterministic, no model calls) and `OpenAiAgentProvider` (backend proxy `POST /api/agent/chat`, OpenAI tool-calling loop over the same 8 MCP tools, user JWT forwarded per call, server-side place-order policy guard). OpenAI path covered by `tests/integration/test_agent_api.py` (mocked); **no live OpenAI call verified — no API key configured**. Eval harness `frontend/eval/eval-agent.ts`: 38/38 intents, 0 policy violations (scripted provider, live MCP). |
+| 7. Hardening | Partial | Eval harness added (38 intents, violation checks). `alembic check` reports index-definition drift between models and migration `0001` (descending-index expressions); still tracked. PostgreSQL 16 suite not re-run this round (SQLite run: 110 passed / 3 Postgres-only skipped). |
 
 ## 9. Approved Decisions (Locked for Implementation)
 

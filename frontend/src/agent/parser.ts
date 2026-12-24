@@ -244,11 +244,11 @@ export function parseAgentIntent(input: string): ParsedIntent {
   if (/\bcancel\b/.test(normalized) && /\border\b/.test(normalized)) {
     return { ...base, intent: 'cancel_order' };
   }
-  if (/\b(track|tracking|where is my order|order status|delivery status|my order)\b/.test(normalized)) {
-    return { ...base, intent: 'track_order' };
-  }
   if (/\b(checkout|check out|place (my )?order|order this|confirm (my )?order|buy this|get this ordered)\b/.test(normalized)) {
     return { ...base, intent: 'checkout' };
+  }
+  if (/\b(track|tracking|where is my order|order status|delivery status|my order)\b/.test(normalized)) {
+    return { ...base, intent: 'track_order' };
   }
 
   const menuMatch = normalized.match(/\b(?:menu|dishes?|what'?s? on the menu|show me the menu|food at|at)\b/);

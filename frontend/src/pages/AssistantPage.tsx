@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { McpClient } from '../api/mcpClient';
 import { normalizeCart } from '../agent/normalize';
 import { AgentMessage, AgentMessageData, AgentState, initialAgentState } from '../agent/orderingAgent';
-import { createAgentProvider } from '../agent/provider';
+import { createAgentProvider } from '../agent/openaiProvider';
 import { Badge, Spinner } from '../components/ui';
 import { useAuth } from '../state/AuthContext';
 import { CartResponse, MenuDish, OrderResponse } from '../types';
@@ -180,11 +180,21 @@ export function AssistantPage({ onOpenRestaurant, onGoToCart, onGoToOrders }: As
     };
     setMessages((current) => [...current, userMessage]);
     try {
+      const pending = agentStateRef.current.pendingConfirmation;
       const result = await agentProvider.handleTurn({
         state: agentStateRef.current,
         input: trimmed,
         mcp,
         profile: user,
+        token: token ?? undefined,
+        history: messages.map((item) => ({ role: item.role, text: item.text })),
+        pendingConfirmation: pending
+          ? {
+              confirmation_id: pending.confirmation_id,
+              total_inr: String(pending.total_inr),
+              requires_high_value_confirm: pending.requires_high_value_confirm,
+            }
+          : null,
       });
       appendAgentResult(result);
     } catch (error) {

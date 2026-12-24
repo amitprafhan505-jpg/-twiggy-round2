@@ -21,6 +21,7 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 class AuthContext:
     user: User
     token: DecodedAccessToken
+    raw_token: str
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -67,7 +68,7 @@ def get_auth_context(
             message="Authenticated user account is inactive.",
         )
 
-    return AuthContext(user=user, token=decoded)
+    return AuthContext(user=user, token=decoded, raw_token=credentials.credentials)
 
 
 def get_current_user(auth: AuthContext = Depends(get_auth_context)) -> User:

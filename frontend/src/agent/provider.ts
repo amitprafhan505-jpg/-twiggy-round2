@@ -7,6 +7,13 @@ export interface AgentTurnContext {
   input: string;
   mcp: McpClient;
   profile: UserMe;
+  token?: string;
+  history?: Array<{ role: 'user' | 'agent'; text: string }>;
+  pendingConfirmation?: {
+    confirmation_id: string;
+    total_inr: string;
+    requires_high_value_confirm: boolean;
+  } | null;
 }
 
 export interface AgentProvider {
@@ -20,15 +27,4 @@ export class ScriptedAgentProvider implements AgentProvider {
   async handleTurn(ctx: AgentTurnContext): Promise<AgentResult> {
     return processAgentInput(ctx.state, ctx.input, ctx.mcp, ctx.profile);
   }
-}
-
-export function createAgentProvider(): AgentProvider {
-  const id = String(import.meta.env.VITE_AGENT_PROVIDER || 'scripted').toLowerCase();
-  if (id === 'scripted' || id === 'deterministic') {
-    return new ScriptedAgentProvider();
-  }
-  throw new Error(
-    `Agent provider "${id}" is not implemented. Only the scripted provider ships in Phase 6; ` +
-      'register a new AgentProvider implementation (e.g. an OpenAI-backed one calling through a backend proxy) to enable it.',
-  );
 }

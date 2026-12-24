@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import Settings, get_settings
 from app.core.errors import AppError
-from app.routers import auth, cart, catalog, orders, system
+from app.routers import agent, auth, cart, catalog, orders, system
 from app.routers import eval as eval_router
 
 
@@ -102,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(cart.router)
     application.include_router(orders.confirmations_router)
     application.include_router(orders.orders_router)
+    application.include_router(agent.router)
 
     return application
 

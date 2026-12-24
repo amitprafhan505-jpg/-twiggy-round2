@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { McpClient } from '../api/mcpClient';
-import { createAgentProvider, ScriptedAgentProvider } from '../agent/provider';
+import { createAgentProvider } from '../agent/openaiProvider';
+import { ScriptedAgentProvider } from '../agent/provider';
 import { initialAgentState } from '../agent/orderingAgent';
 import { UserMe } from '../types';
 
