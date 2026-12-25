@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 import httpx
 
@@ -115,8 +116,9 @@ async def _openai_chat(
     if response.status_code >= 400:
         detail = ""
         try:
-            detail = str(response.json().get("error", {}).get("message") or "")[:300]
-        except Exception:
+            error_body = response.json().get("error")
+            detail = str(error_body.get("message") or "")[:300] if isinstance(error_body, dict) else ""
+        except (ValueError, AttributeError, TypeError):
             detail = response.text[:300]
         raise AgentUnavailableError(f"OpenAI API error {response.status_code}: {detail}")
     try:
@@ -176,7 +178,10 @@ def _place_order_permitted(
         else None
     )
     if expected is None:
-        return False, "No order preview exists. Call preview_order first, show the total, and get explicit user approval."
+        return (
+            False,
+            "No order preview exists. Call preview_order first, show the total, and get explicit user approval.",
+        )
 
     arg_conf = str(args.get("confirmation_id") or "")
     if arg_conf.lower() != str(expected["confirmation_id"]).lower():
@@ -193,9 +198,15 @@ def _place_order_permitted(
         acknowledged = _norm_amount(str(args.get("acknowledged_total_inr") or ""))
         expected_total = _norm_amount(str(expected["total_inr"]))
         if args.get("high_value_confirmed") is not True or acknowledged is None or expected_total is None:
-            return False, "This order exceeds ₹2,000. Ask the user to type the exact total, then pass high_value_confirmed=true and acknowledged_total_inr."
+            return (
+                False,
+                "This order exceeds ₹2,000. Ask the user to type the exact total, then pass high_value_confirmed=true and acknowledged_total_inr.",
+            )
         if acknowledged != expected_total:
-            return False, "acknowledged_total_inr must exactly equal the previewed total. Ask the user to confirm the exact amount."
+            return (
+                False,
+                "acknowledged_total_inr must exactly equal the previewed total. Ask the user to confirm the exact amount.",
+            )
         user_amounts = [
             amount
             for match in re.findall(r"\d{1,7}(?:\.\d{1,2})?", user_text)
@@ -204,7 +215,10 @@ def _place_order_permitted(
         if expected_total not in user_amounts:
             return False, "For orders above ₹2,000 the user must type the exact total to approve. Ask them for it."
     elif not _AFFIRMATIVE_RE.search(user_text):
-        return False, "The user has not explicitly approved this order. Show the preview total and ask them to reply YES."
+        return (
+            False,
+            "The user has not explicitly approved this order. Show the preview total and ask them to reply YES.",
+        )
 
     return True, ""
 
@@ -263,10 +277,7 @@ async def run_agent_turn(
         history = messages[-settings.agent_history_limit :]
         chat_messages: list[dict[str, Any]] = [
             {"role": "system", "content": _system_prompt(user_me)},
-            *[
-                {"role": _to_openai_role(m.role), "content": m.content}
-                for m in history
-            ],
+            *[{"role": _to_openai_role(m.role), "content": m.content} for m in history],
         ]
 
         records: list[AgentToolCallRecord] = []
@@ -336,9 +347,7 @@ async def run_agent_turn(
                         record.error = str(exc)[:500]
                         tool_content = json.dumps({"error": record.error})
 
-                chat_messages.append(
-                    {"role": "tool", "tool_call_id": call_id, "content": tool_content}
-                )
+                chat_messages.append({"role": "tool", "tool_call_id": call_id, "content": tool_content})
         else:
             reply = reply or "I could not complete that request within the tool-call limit. Please try again."
 

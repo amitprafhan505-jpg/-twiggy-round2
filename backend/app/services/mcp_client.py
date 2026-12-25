@@ -24,11 +24,7 @@ class McpClientError(Exception):
 
 
 def _parse_sse_json(text: str) -> Any:
-    data_lines = [
-        line[5:].strip()
-        for line in text.splitlines()
-        if line.startswith("data:")
-    ]
+    data_lines = [line[5:].strip() for line in text.splitlines() if line.startswith("data:")]
     for line in reversed(data_lines):
         if not line:
             continue
@@ -110,13 +106,15 @@ class McpHttpClient:
             code = "MCP_HTTP_ERROR"
             try:
                 parsed = response.json()
-                err = parsed.get("error") or {}
-                if err.get("message"):
-                    message = str(err["message"])
-                if err.get("code"):
-                    code = str(err["code"])
-            except Exception:
-                pass
+            except ValueError:
+                parsed = None
+            if isinstance(parsed, dict):
+                err = parsed.get("error")
+                if isinstance(err, dict):
+                    if err.get("message"):
+                        message = str(err["message"])
+                    if err.get("code"):
+                        code = str(err["code"])
             raise McpClientError(code, message, response.status_code)
 
         if not expect_response:
@@ -163,9 +161,7 @@ class McpHttpClient:
     async def list_tools(self) -> list[dict[str, Any]]:
         await self._initialize()
         self._request_id += 1
-        response = await self._post(
-            {"jsonrpc": "2.0", "id": self._request_id, "method": "tools/list", "params": {}}
-        )
+        response = await self._post({"jsonrpc": "2.0", "id": self._request_id, "method": "tools/list", "params": {}})
         if response is None or response.get("error"):
             message = (response or {}).get("error", {}).get("message", "MCP tools/list failed.")
             raise McpClientError("MCP_LIST_FAILED", str(message))

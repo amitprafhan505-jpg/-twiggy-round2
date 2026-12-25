@@ -123,11 +123,11 @@ twiggy_starter/
 ├── mcp_server/
 │   ├── requirements.txt
 │   ├── .env.example
-│   └── twiggy_mcp/
-│       ├── server.py               # FastMCP / official MCP SDK server entrypoint
-│       ├── client.py               # Async httpx client forwarding caller JWT
-│       ├── envelopes.py            # Untrusted-content tagging & response shaping
-│       └── tools/                  # Catalog, Profile, Cart, Confirmation, Order tools
+│   ├── __main__.py                # CLI entrypoint (--transport http|stdio)
+│   ├── config.py                  # TWIGGY_* environment settings
+│   ├── server.py                  # FastMCP server: exactly the 8 locked tools + ASGI wrapper
+│   ├── backend_client.py          # Async httpx client forwarding caller JWT
+│   └── envelopes.py               # Untrusted-content tagging & response shaping
 ├── frontend/
 │   ├── package.json
 │   ├── vite.config.ts

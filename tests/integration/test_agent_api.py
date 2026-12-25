@@ -167,7 +167,11 @@ def test_agent_chat_simple_reply_and_tool_call(agent_engine: Engine, monkeypatch
 
     chat = _chat_script(
         [
-            {"role": "assistant", "content": None, "tool_calls": [_tool_call("search_restaurants", {"city": "Kolkata"})]},
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [_tool_call("search_restaurants", {"city": "Kolkata"})],
+            },
             {"role": "assistant", "content": "I found Bowl Hub in Kolkata."},
         ]
     )

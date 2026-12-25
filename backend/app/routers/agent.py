@@ -9,6 +9,7 @@ returns the assistant reply plus an audit trail of tool invocations.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.core.errors import AppError
@@ -17,7 +18,6 @@ from app.routers.deps import AuthContext, get_app_settings, get_auth_context
 from app.schemas.agent import AgentChatRequest, AgentChatResponse
 from app.services.agent_service import AgentUnavailableError, run_agent_turn
 from app.services.auth_service import serialize_user_me
-from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
