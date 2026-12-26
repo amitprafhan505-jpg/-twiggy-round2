@@ -162,7 +162,7 @@ function extractRatingAndTime(text: string): { minRating?: number; maxPrepTime?:
 
 function cleanQuery(text: string): string | undefined {
   const cleaned = text
-    .replace(/\b(find|show|me|restaurants?|places?|options?|food|near|in|at|for|please|i|want|like|get|some|a|an|the|top|best|good|cheap|budget|under|below|within|max|less than|around|about)\b/g, ' ')
+    .replace(/\b(find|show|me|restaurants?|places?|options?|food|near|in|at|for|please|i|want|like|get|some|a|an|the|top|best|good|cheap|budget|under|below|within|max|less than|around|about|jain|veg|vegetarian|eggetarian|non-?veg|pure)\b/g, ' ')
     .replace(/[^a-z0-9\s-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
